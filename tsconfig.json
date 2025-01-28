@@ -1,7 +1,7 @@
 {
     "include": [
         "./src/**/*"
-    ],
+, "src/components/Model.tsx"    ],
     "compilerOptions": {
         "strict": true,
         "esModuleInterop": true,
