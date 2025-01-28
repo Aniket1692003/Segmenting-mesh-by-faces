@@ -41,11 +41,13 @@ interface ModelProps {
 
 export const SegmentedModel = ({...props}: ModelProps) => {
   const {nodes, materials} = useGLTF('/dragon1.glb') as any
-  const [hoveredCategory, setHoveredCategory] = useState<string | null>(null)
 
   //Need to generalize this to connect to backend, before merging
 
   const groupedFaces = useGroupFacesByCategory(faceDataRaw)
+
+  const [hoveredCategory, setHoveredCategory] = useState<string | null>(null)
+  const [clickedCategory, setClickedCategory] = useState<string | null>(null)
 
   // Create materials for each category
   const {categoryMaterials, categoryIndices} = useMemo(() => {
@@ -85,56 +87,62 @@ export const SegmentedModel = ({...props}: ModelProps) => {
     }
   }, [categoryMaterials]) // Added dispose to avoid memory leak
 
-  // Add pointer event handlers
-  const onPointerMove = (event: ThreeEvent<PointerEvent>) => {
-    event.stopPropagation()
+  // Highlight the hovered group by toggling emissiveIntensity
+  useEffect(() => {
+    Object.entries(categoryMaterials).forEach(([cat, material]) => {
+      if (material instanceof THREE.MeshStandardMaterial) {
+        material.emissiveIntensity = hoveredCategory === cat ? 1 : 0
+      }
+    })
+  }, [hoveredCategory, categoryMaterials])
+
+  // Wireframe the clicked group
+  useEffect(() => {
+    Object.entries(categoryMaterials).forEach(([cat, material]) => {
+      if (material instanceof THREE.MeshStandardMaterial) {
+        material.wireframe = clickedCategory === cat
+      }
+    })
+  }, [clickedCategory, categoryMaterials])
+
+  // Determine which category is hovered from materialIndex
+  const handlePointerMove = useCallback((event: ThreeEvent<PointerEvent>) => {
     if (event.face) {
-      const faceIndex = event.faceIndex !== undefined ? Math.floor(event.faceIndex / 3) : -1
-      if (faceIndex === -1) return
-      
-      // Find which category this face belongs to
-      Object.entries(groupedFaces).forEach(([category, {faceIndices}]) => {
-        if (faceIndices.includes(faceIndex)) {
-          if (hoveredCategory !== category) {
-            // Reset previous category
-            if (hoveredCategory && categoryMaterials[hoveredCategory]) {
-              (categoryMaterials[hoveredCategory] as THREE.MeshStandardMaterial).emissiveIntensity = 0
-            }
-            // Set new category
-            setHoveredCategory(category)
-            const material = categoryMaterials[category] as THREE.MeshStandardMaterial
-            material.emissiveIntensity = 0.5
-          }
-        }
-      })
+      const materialIndex = event.face.materialIndex
+      if (typeof materialIndex === 'number') {
+        const foundCategory = Object.entries(categoryIndices)
+          .find(([_, idx]) => idx === materialIndex)?.[0] ?? null
+        setHoveredCategory(foundCategory)
+        return
+      }
     }
-  }
+    setHoveredCategory(null)
+  }, [categoryIndices])
 
-  const onPointerOut = (event: ThreeEvent<PointerEvent>) => {
-    event.stopPropagation()
-    if (hoveredCategory && categoryMaterials[hoveredCategory]) {
-      (categoryMaterials[hoveredCategory] as THREE.MeshStandardMaterial).emissiveIntensity = 0
-      setHoveredCategory(null)
+  // Determine which category is clicked
+  const handleClick = useCallback((event: ThreeEvent<MouseEvent>) => {
+    if (event.face) {
+      const materialIndex = event.face.materialIndex
+      if (typeof materialIndex === 'number') {
+        const foundCategory = Object.entries(categoryIndices)
+          .find(([_, idx]) => idx === materialIndex)?.[0] ?? null
+        setClickedCategory(prev => prev === foundCategory ? null : foundCategory)
+        return
+      }
     }
-  }
-
-  const handlePointerMissed = () => {
-    if (hoveredCategory && categoryMaterials[hoveredCategory]) {
-      (categoryMaterials[hoveredCategory] as THREE.MeshStandardMaterial).emissiveIntensity = 0
-      setHoveredCategory(null)
-    }
-  }
+    setClickedCategory(null)
+  }, [categoryIndices])
 
   return (
     <group {...props}>
       <mesh
-        onPointerMove={onPointerMove}
-        onPointerOut={onPointerOut}
-        onPointerMissed={handlePointerMissed}
         castShadow
         receiveShadow
         geometry={segGeometry}
         material={Object.values(categoryMaterials)}
+        onPointerMove={handlePointerMove}
+        onPointerOut={() => setHoveredCategory(null)}
+        onClick={handleClick}
       />
     </group>
   )
