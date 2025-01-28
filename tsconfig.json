@@ -1,7 +1,7 @@
 {
     "include": [
         "./src/**/*"
-, "src/components/Model.tsx"    ],
+, "src/components/SegmentedModel.tsx"    ],
     "compilerOptions": {
         "strict": true,
         "esModuleInterop": true,

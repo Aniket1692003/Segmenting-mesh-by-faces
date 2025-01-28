@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, Environment, ContactShadows } from '@react-three/drei'
-import { SegmentedModel } from './components/Model'
+import { SegmentedModel } from './components/SegmentedModel'
 
 export default function App() {
 
