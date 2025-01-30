@@ -75,7 +75,7 @@ export const SegmentedModel = ({...props}: ModelProps) => {
   const groupedFaces = useGroupFacesByCategory(faceDataRaw)
 
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null)
-  const [clickedCategory, setClickedCategory] = useState<string | null>(null)
+  const [clickedCategories, setClickedCategories] = useState<Set<string>>(new Set())
 
   // Create materials for each category
   const {categoryMaterials, categoryIndices} = useMemo(() => {
@@ -142,7 +142,7 @@ export const SegmentedModel = ({...props}: ModelProps) => {
     Object.entries(categoryMaterials).forEach(([cat, material]) => {
       if (material instanceof THREE.MeshStandardMaterial) {
         
-        if (clickedCategory === cat) {
+        if (clickedCategories.has(cat)) {
           material.map = textures.albedo
           material.normalMap = textures.normal
           material.roughnessMap = textures.roughness
@@ -160,7 +160,7 @@ export const SegmentedModel = ({...props}: ModelProps) => {
         material.needsUpdate = true
       }
     })
-  }, [clickedCategory, categoryMaterials, textures])
+  }, [clickedCategories, categoryMaterials, textures])
 
   // Add texture cleanup
   useEffect(() => {
@@ -190,11 +190,17 @@ export const SegmentedModel = ({...props}: ModelProps) => {
       if (typeof materialIndex === 'number') {
         const foundCategory = Object.entries(categoryIndices)
           .find(([_, idx]) => idx === materialIndex)?.[0] ?? null
-        setClickedCategory(prev => prev === foundCategory ? null : foundCategory)
-        return
+        if (foundCategory) {
+          setClickedCategories(prev => {
+            const next = new Set(prev)
+            next.has(foundCategory) ? next.delete(foundCategory) : next.add(foundCategory)
+            return next
+          })
+          return
+        }
       }
     }
-    setClickedCategory(null)
+    setClickedCategories(new Set())
   }, [categoryIndices])
 
   return (
