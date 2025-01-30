@@ -22,7 +22,7 @@ const DISTINCT_COLORS = [
 // Modify the createMaterial helper
 const createMaterial = (color: string) => {
   const threeColor = new THREE.Color(color)
-  return new THREE.MeshStandardMaterial({
+  const mat = new THREE.MeshStandardMaterial({
     color: threeColor,
     emissive: threeColor,
     emissiveIntensity: 0,
@@ -30,6 +30,10 @@ const createMaterial = (color: string) => {
     roughness: 0.5,
     side: THREE.DoubleSide // Add this to make textures visible from both sides
   })
+  // Store original values in userData
+  mat.userData.originalColor = threeColor.clone()
+  mat.userData.originalEmissive = threeColor.clone()
+  return mat
 }
 
 const getDistinctColors = (count: number): string[] => {
@@ -202,6 +206,33 @@ export const SegmentedModel = ({...props}: ModelProps) => {
     }
     setClickedCategories(new Set())
   }, [categoryIndices])
+
+  useEffect(() => {
+    Object.entries(categoryMaterials).forEach(([cat, material]) => {
+      if (material instanceof THREE.MeshStandardMaterial) {
+        if (clickedCategories.has(cat)) {
+          material.color.set('#ffffff')
+          material.emissive.set('#000000')
+          material.map = textures.albedo
+          material.normalMap = textures.normal
+          material.roughnessMap = textures.roughness
+          material.metalnessMap = textures.metalness
+          material.envMapIntensity = 1.0
+        } else {
+          // Revert to original color
+          material.color.copy(material.userData.originalColor)
+          material.emissive.copy(material.userData.originalEmissive)
+          material.map = null
+          material.normalMap = null
+          material.roughnessMap = null
+          material.metalnessMap = null
+          material.metalness = 0.5
+          material.roughness = 0.5
+        }
+        material.needsUpdate = true
+      }
+    })
+  }, [clickedCategories, categoryMaterials, textures])
 
   return (
     <group {...props}>
