@@ -4,6 +4,7 @@ import faceDataRaw from '../../public/dragon1_face2label.json' // should be fetc
 import * as THREE from 'three'
 import {useEffect, useMemo, useState, useCallback} from 'react'
 import {ThreeEvent} from '@react-three/fiber'
+import {TextureLoader} from 'three'
 
 // Pre-computed list of maximally distinct colors
 const DISTINCT_COLORS = [
@@ -18,12 +19,16 @@ const DISTINCT_COLORS = [
   // Add more colors as needed
 ]
 
-// Add material creation helper
+// Modify the createMaterial helper
 const createMaterial = (color: string) => {
+  const threeColor = new THREE.Color(color)
   return new THREE.MeshStandardMaterial({
-    color: new THREE.Color(color),
-    emissive: new THREE.Color(color),
+    color: threeColor,
+    emissive: threeColor,
     emissiveIntensity: 0,
+    metalness: 0.5,
+    roughness: 0.5,
+    side: THREE.DoubleSide // Add this to make textures visible from both sides
   })
 }
 
@@ -41,6 +46,29 @@ interface ModelProps {
 
 export const SegmentedModel = ({...props}: ModelProps) => {
   const {nodes, materials} = useGLTF('/dragon1.glb') as any
+  
+  // Add texture loading
+  const textures = useMemo(() => {
+    const loader = new TextureLoader()
+    const loadedTextures = {
+      albedo: loader.load('/textures/dragon-scales_albedo.png'),
+      normal: loader.load('/textures/dragon-scales_normal-ogl.png'),
+      roughness: loader.load('/textures/dragon-scales_roughness.png'),
+      metalness: loader.load('/textures/dragon-scales_metallic.png'),
+    }
+    
+    // Configure all textures
+    Object.values(loadedTextures).forEach(texture => {
+      texture.repeat.set(1, 1)
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+      texture.flipY = false // Try this if textures appear inverted
+    })
+    
+    loadedTextures.albedo.colorSpace = THREE.SRGBColorSpace
+    loadedTextures.normal.colorSpace = THREE.LinearSRGBColorSpace
+    
+    return loadedTextures
+  }, [])
 
   //Need to generalize this to connect to backend, before merging
 
@@ -69,6 +97,19 @@ export const SegmentedModel = ({...props}: ModelProps) => {
   // Apply materials to faces
   const segGeometry = useMemo(() => {
     const geom = nodes.dragon1obj.geometry.clone()
+
+    // Check if geometry has UVs
+    if (!geom.attributes.uv) {
+      const positions = geom.attributes.position
+      const uvData = new Float32Array(positions.count * 2)
+      // Simple planar projection
+      for (let i = 0; i < positions.count; i++) {
+        uvData[i * 2 + 0] = positions.getX(i) * 0.5
+        uvData[i * 2 + 1] = positions.getZ(i) * 0.5
+      }
+      geom.setAttribute('uv', new THREE.BufferAttribute(uvData, 2))
+    }
+
     geom.groups = [] // Clear existing groups
 
     Object.entries(groupedFaces).forEach(([category, {faceIndices}]) => {
@@ -96,14 +137,37 @@ export const SegmentedModel = ({...props}: ModelProps) => {
     })
   }, [hoveredCategory, categoryMaterials])
 
-  // Wireframe the clicked group
+  // Replace the PBR effect with fixed version
   useEffect(() => {
     Object.entries(categoryMaterials).forEach(([cat, material]) => {
       if (material instanceof THREE.MeshStandardMaterial) {
-        material.wireframe = clickedCategory === cat
+        
+        if (clickedCategory === cat) {
+          material.map = textures.albedo
+          material.normalMap = textures.normal
+          material.roughnessMap = textures.roughness
+          material.metalnessMap = textures.metalness
+          material.envMapIntensity = 1.0
+        } else {
+          // Reset to original state but keep color
+          material.map = null
+          material.normalMap = null
+          material.roughnessMap = null
+          material.metalnessMap = null
+          material.metalness = 0.5
+          material.roughness = 0.5
+        }
+        material.needsUpdate = true
       }
     })
-  }, [clickedCategory, categoryMaterials])
+  }, [clickedCategory, categoryMaterials, textures])
+
+  // Add texture cleanup
+  useEffect(() => {
+    return () => {
+      Object.values(textures).forEach(texture => texture.dispose())
+    }
+  }, [textures])
 
   // Determine which category is hovered from materialIndex
   const handlePointerMove = useCallback((event: ThreeEvent<PointerEvent>) => {
