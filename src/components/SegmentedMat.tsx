@@ -1,5 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
+import { useLoader } from '@react-three/fiber'
+import { TextureLoader } from 'three'
 
 const DISTINCT_COLORS = [
     "#000000", "#FFFF00", "#1CE6FF", "#FF34FF", "#FF4A46", "#008941", "#006FA6", "#A30059",
@@ -22,17 +24,18 @@ const getDistinctColors = (count: number): string[] => {
 
 const createMaterial = (color: string) => {
   const threeColor = new THREE.Color(color)
-  const mat = new THREE.MeshStandardMaterial({
+  return new THREE.MeshStandardMaterial({
     color: threeColor,
     emissive: threeColor,
     emissiveIntensity: 0,
     metalness: 0.5,
     roughness: 0.5,
-    side: THREE.DoubleSide
+    side: THREE.DoubleSide,
+    userData: {
+      originalColor: threeColor.clone(),
+      originalEmissive: threeColor.clone()
+    }
   })
-  mat.userData.originalColor = threeColor.clone()
-  mat.userData.originalEmissive = threeColor.clone()
-  return mat
 }
 
 function generateUVs(geometry: THREE.BufferGeometry) {
@@ -74,24 +77,24 @@ export function useSegmentedMaterials(
     return {categoryMaterials: materials, categoryIndices: indices}
   }, [groupedFaces])
 
-  //Use API to load textures
+  const [albedo, normal, roughness, metalness] = useLoader(TextureLoader, [
+    '/textures/dragon-scales_albedo.png',
+    '/textures/dragon-scales_normal-ogl.png',
+    '/textures/dragon-scales_roughness.png',
+    '/textures/dragon-scales_metallic.png'
+  ])
+
   const textures = useMemo(() => {
-    const loader = new THREE.TextureLoader()
-    const loadedTex = {
-      albedo: loader.load('/textures/dragon-scales_albedo.png'),
-      normal: loader.load('/textures/dragon-scales_normal-ogl.png'),
-      roughness: loader.load('/textures/dragon-scales_roughness.png'),
-      metalness: loader.load('/textures/dragon-scales_metallic.png'),
-    }
-    Object.values(loadedTex).forEach(tex => {
+    const textures = { albedo, normal, roughness, metalness }
+    Object.values(textures).forEach(tex => {
       tex.repeat.set(1, 1)
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping
       tex.flipY = false
     })
-    loadedTex.albedo.colorSpace = THREE.SRGBColorSpace
-    loadedTex.normal.colorSpace = THREE.LinearSRGBColorSpace
-    return loadedTex
-  }, [])
+    albedo.colorSpace = THREE.SRGBColorSpace
+    normal.colorSpace = THREE.LinearSRGBColorSpace
+    return textures
+  }, [albedo, normal, roughness, metalness])
 
   useEffect(() => {
     Object.entries(categoryMaterials).forEach(([cat, material]) => {

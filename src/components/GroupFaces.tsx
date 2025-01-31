@@ -11,6 +11,15 @@ interface GroupedFaces {
   }
 }
 
+const areEqual = (prevData: {[key: string]: number}, nextData: {[key: string]: number}) => {
+  const prevKeys = Object.keys(prevData)
+  const nextKeys = Object.keys(nextData)
+  
+  if (prevKeys.length !== nextKeys.length) return false
+  
+  return prevKeys.every(key => prevData[key] === nextData[key])
+}
+
 export const useGroupFacesByCategory = (
   faceDataRaw: {[key: string]: number}
 ): GroupedFaces => {
@@ -34,5 +43,5 @@ export const useGroupFacesByCategory = (
       groupedFaces[category].faceIndices.push(faceIndex)
     })
     return groupedFaces
-  }, [faceDataRaw])
+  }, [JSON.stringify(faceDataRaw)]) 
 }
