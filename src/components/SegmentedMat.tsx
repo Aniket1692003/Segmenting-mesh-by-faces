@@ -39,16 +39,52 @@ const createMaterial = (color: string) => {
 }
 
 function generateUVs(geometry: THREE.BufferGeometry) {
-  if (!geometry.attributes.uv) {
-    const positions = geometry.attributes.position
-    const uvData = new Float32Array(positions.count * 2)
-    for (let i = 0; i < positions.count; i++) {
-      uvData[i * 2 + 0] = positions.getX(i) * 0.5
-      uvData[i * 2 + 1] = positions.getZ(i) * 0.5
-    }
-    geometry.setAttribute('uv', new THREE.BufferAttribute(uvData, 2))
+  if (geometry.index) {
+    geometry = geometry.toNonIndexed();
   }
-  return geometry
+  const positions = geometry.attributes.position;
+  const uvData = new Float32Array(positions.count * 2);
+  
+  const pA = new THREE.Vector3(), pB = new THREE.Vector3(), pC = new THREE.Vector3();
+  const cb = new THREE.Vector3(), ab = new THREE.Vector3();
+
+  for (let i = 0; i < positions.count; i += 3) {
+    pA.fromBufferAttribute(positions, i);
+    pB.fromBufferAttribute(positions, i + 1);
+    pC.fromBufferAttribute(positions, i + 2);
+    
+    cb.subVectors(pC, pB);
+    ab.subVectors(pA, pB);
+    const normal = new THREE.Vector3().crossVectors(cb, ab).normalize();
+    
+    let axis = 'xy';
+    if (Math.abs(normal.x) >= Math.abs(normal.y) && Math.abs(normal.x) >= Math.abs(normal.z)) {
+      axis = 'yz';
+    } else if (Math.abs(normal.y) >= Math.abs(normal.x) && Math.abs(normal.y) >= Math.abs(normal.z)) {
+      axis = 'xz';
+    }
+    
+    const project = (v: THREE.Vector3) => {
+      switch (axis) {
+        case 'yz': return new THREE.Vector2(v.y, v.z);
+        case 'xz': return new THREE.Vector2(v.x, v.z);
+        default:    return new THREE.Vector2(v.x, v.y);
+      }
+    };
+
+    const uvA = project(pA);
+    const uvB = project(pB);
+    const uvC = project(pC);
+
+    uvData[(i) * 2 + 0] = uvA.x;
+    uvData[(i) * 2 + 1] = uvA.y;
+    uvData[(i + 1) * 2 + 0] = uvB.x;
+    uvData[(i + 1) * 2 + 1] = uvB.y;
+    uvData[(i + 2) * 2 + 0] = uvC.x;
+    uvData[(i + 2) * 2 + 1] = uvC.y;
+  }
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uvData, 2));
+  return geometry;
 }
 
 export function useSegmentedMaterials(
