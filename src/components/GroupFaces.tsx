@@ -11,37 +11,22 @@ interface GroupedFaces {
   }
 }
 
-const areEqual = (prevData: {[key: string]: number}, nextData: {[key: string]: number}) => {
-  const prevKeys = Object.keys(prevData)
-  const nextKeys = Object.keys(nextData)
-  
-  if (prevKeys.length !== nextKeys.length) return false
-  
-  return prevKeys.every(key => prevData[key] === nextData[key])
-}
-
 export const useGroupFacesByCategory = (
-  faceDataRaw: {[key: string]: number}
+  faceDataRaw: { [key: string]: number }
 ): GroupedFaces => {
   return useMemo(() => {
-    const faceLabels: FaceLabel[] = Object.entries(faceDataRaw).map(
-      ([faceIndex, category]) => ({
-        faceIndex: parseInt(faceIndex),
-        category,
-      })
-    )
-
-    const groupedFaces: GroupedFaces = {}
-
-    faceLabels.forEach(faceLabel => {
-      const {faceIndex, category} = faceLabel
-      if (!groupedFaces[category]) {
-        groupedFaces[category] = {
-          faceIndices: [],
+    // Convert and group in one pass with reduce
+    const groupedFaces: GroupedFaces = Object.entries(faceDataRaw).reduce(
+      (acc, [faceIndexStr, category]) => {
+        const faceIndex = parseInt(faceIndexStr)
+        if (!acc[category]) {
+          acc[category] = { faceIndices: [] }
         }
-      }
-      groupedFaces[category].faceIndices.push(faceIndex)
-    })
+        acc[category].faceIndices.push(faceIndex)
+        return acc
+      },
+      {} as GroupedFaces
+    )
     return groupedFaces
-  }, [JSON.stringify(faceDataRaw)]) 
+  }, [faceDataRaw])
 }

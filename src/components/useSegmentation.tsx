@@ -2,6 +2,7 @@ import {useGLTF} from '@react-three/drei'
 import {useGroupFacesByCategory} from './GroupFaces' 
 import faceDataRaw from '../../public/dragon1_face2label.json' // Use API to load face data
 import {useMemo, useState, useCallback} from 'react'
+import * as THREE from 'three'
 import {ThreeEvent} from '@react-three/fiber'
 import { useSegmentedMaterials } from './SegmentedMat'
 
@@ -22,15 +23,25 @@ export const SegmentedModel = ({...props}: ModelProps) => {
     nodes.dragon1obj.geometry
   )
 
+  // New: Create a mapping from material index to category name
+  const categoryIndexToCategory = useMemo(() => {
+    return Object.entries(categoryIndices).reduce((acc, [category, index]) => {
+      acc[index] = category
+      return acc
+    }, {} as {[key: number]: string})
+  }, [categoryIndices])
+
   const segGeometry = useMemo(() => {
     const geom = segmentedMesh.clone()
-    geom.groups = []
+    // Instead of calling addGroup per face, build groups array for batch assignment
+    const groups: THREE.BufferGeometry['groups'] = []
     Object.entries(groupedFaces).forEach(([category, {faceIndices}]) => {
       const index = categoryIndices[category]
       faceIndices.forEach(faceIndex => {
-        geom.addGroup(faceIndex * 3, 3, index)
+        groups.push({ start: faceIndex * 3, count: 3, materialIndex: index })
       })
     })
+    geom.groups = groups
     return geom
   }, [categoryIndices, groupedFaces, segmentedMesh])
 
@@ -38,21 +49,19 @@ export const SegmentedModel = ({...props}: ModelProps) => {
     if (event.face) {
       const materialIndex = event.face.materialIndex
       if (typeof materialIndex === 'number') {
-        const foundCategory = Object.entries(categoryIndices)
-          .find(([_, idx]) => idx === materialIndex)?.[0] ?? null
+        const foundCategory = categoryIndexToCategory[materialIndex] ?? null
         setHoveredCategory(foundCategory)
         return
       }
     }
     setHoveredCategory(null)
-  }, [categoryIndices])
+  }, [categoryIndexToCategory])
 
   const handleClick = useCallback((event: ThreeEvent<MouseEvent>) => {
     if (event.face) {
       const materialIndex = event.face.materialIndex
       if (typeof materialIndex === 'number') {
-        const foundCategory = Object.entries(categoryIndices)
-          .find(([_, idx]) => idx === materialIndex)?.[0] ?? null
+        const foundCategory = categoryIndexToCategory[materialIndex] ?? null
         if (foundCategory) {
           setClickedCategories(prev => {
             const next = new Set(prev)
@@ -64,7 +73,7 @@ export const SegmentedModel = ({...props}: ModelProps) => {
       }
     }
     setClickedCategories(new Set())
-  }, [categoryIndices])
+  }, [categoryIndexToCategory])
 
   return (
     <group {...props}>

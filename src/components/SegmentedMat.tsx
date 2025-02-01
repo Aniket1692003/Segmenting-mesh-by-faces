@@ -67,8 +67,8 @@ export function useSegmentedMaterials(
     let materialIndex = 0
     
     const categories = Object.keys(groupedFaces)
-    const distinctColors = getDistinctColors(categories.length)
-
+    const distinctColors = getDistinctColors(categories.length)  // simplified call
+    
     categories.forEach((category, index) => {
       materials[category] = createMaterial(distinctColors[index])
       indices[category] = materialIndex++
@@ -86,11 +86,11 @@ export function useSegmentedMaterials(
 
   const textures = useMemo(() => {
     const textures = { albedo, normal, roughness, metalness }
-    Object.values(textures).forEach(tex => {
+    for (const tex of Object.values(textures)) {
       tex.repeat.set(1, 1)
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping
       tex.flipY = false
-    })
+    }
     albedo.colorSpace = THREE.SRGBColorSpace
     normal.colorSpace = THREE.LinearSRGBColorSpace
     return textures
