@@ -50,18 +50,20 @@ export const SegmentedModel = ({...props}: ModelProps) => {
       const materialIndex = event.face.materialIndex
       if (typeof materialIndex === 'number') {
         const foundCategory = categoryIndexToCategory[materialIndex] ?? null
+        if (foundCategory === hoveredCategory) return // short-circuit
         setHoveredCategory(foundCategory)
         return
       }
     }
     setHoveredCategory(null)
-  }, [categoryIndexToCategory])
+  }, [categoryIndexToCategory, hoveredCategory])
 
   const handleClick = useCallback((event: ThreeEvent<MouseEvent>) => {
     if (event.face) {
       const materialIndex = event.face.materialIndex
       if (typeof materialIndex === 'number') {
         const foundCategory = categoryIndexToCategory[materialIndex] ?? null
+        if (foundCategory && clickedCategories.has(foundCategory)) return // short-circuit
         if (foundCategory) {
           setClickedCategories(prev => {
             const next = new Set(prev)
@@ -73,7 +75,7 @@ export const SegmentedModel = ({...props}: ModelProps) => {
       }
     }
     setClickedCategories(new Set())
-  }, [categoryIndexToCategory])
+  }, [categoryIndexToCategory, clickedCategories])
 
   return (
     <group {...props}>

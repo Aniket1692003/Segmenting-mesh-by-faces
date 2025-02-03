@@ -118,13 +118,6 @@ export function useSegmentedMaterials(
     Object.entries(categoryMaterials).forEach(([cat, material]) => {
       if (material instanceof THREE.MeshStandardMaterial) {
         material.emissiveIntensity = hoveredCategory === cat ? 1 : 0
-      }
-    })
-  }, [hoveredCategory, categoryMaterials])
-
-  useEffect(() => {
-    Object.entries(categoryMaterials).forEach(([cat, material]) => {
-      if (material instanceof THREE.MeshStandardMaterial) {
         if (clickedCategories.has(cat)) {
           material.color.set('#ffffff')
           material.emissive.set('#000000')
@@ -146,7 +139,7 @@ export function useSegmentedMaterials(
         material.needsUpdate = true
       }
     })
-  }, [clickedCategories, categoryMaterials, textures])
+  }, [hoveredCategory, clickedCategories, categoryMaterials, textures])
 
   useEffect(() => {
     return () => {
