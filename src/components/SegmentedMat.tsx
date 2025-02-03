@@ -85,7 +85,7 @@ export function useSegmentedMaterials(
     let materialIndex = 0
     
     const categories = Object.keys(groupedFaces)
-    const distinctColors = getDistinctColors(categories.length)  // simplified call
+    const distinctColors = getDistinctColors(categories.length) 
     
     categories.forEach((category, index) => {
       materials[category] = createMaterial(distinctColors[index])

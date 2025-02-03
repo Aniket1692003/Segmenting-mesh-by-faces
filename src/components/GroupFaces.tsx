@@ -15,7 +15,7 @@ export const useGroupFacesByCategory = (
   faceDataRaw: { [key: string]: number }
 ): GroupedFaces => {
   return useMemo(() => {
-    // Convert and group in one pass with reduce
+    if (!Object.keys(faceDataRaw).length) return {}
     const groupedFaces: GroupedFaces = Object.entries(faceDataRaw).reduce(
       (acc, [faceIndexStr, category]) => {
         const faceIndex = parseInt(faceIndexStr)

@@ -23,7 +23,6 @@ export const SegmentedModel = ({...props}: ModelProps) => {
     nodes.dragon1obj.geometry
   )
 
-  // New: Create a mapping from material index to category name
   const categoryIndexToCategory = useMemo(() => {
     return Object.entries(categoryIndices).reduce((acc, [category, index]) => {
       acc[index] = category
@@ -33,7 +32,6 @@ export const SegmentedModel = ({...props}: ModelProps) => {
 
   const segGeometry = useMemo(() => {
     const geom = segmentedMesh.clone()
-    // Instead of calling addGroup per face, build groups array for batch assignment
     const groups: THREE.BufferGeometry['groups'] = []
     Object.entries(groupedFaces).forEach(([category, {faceIndices}]) => {
       const index = categoryIndices[category]
@@ -50,7 +48,7 @@ export const SegmentedModel = ({...props}: ModelProps) => {
       const materialIndex = event.face.materialIndex
       if (typeof materialIndex === 'number') {
         const foundCategory = categoryIndexToCategory[materialIndex] ?? null
-        if (foundCategory === hoveredCategory) return // short-circuit
+        if (foundCategory === hoveredCategory) return 
         setHoveredCategory(foundCategory)
         return
       }
@@ -63,7 +61,7 @@ export const SegmentedModel = ({...props}: ModelProps) => {
       const materialIndex = event.face.materialIndex
       if (typeof materialIndex === 'number') {
         const foundCategory = categoryIndexToCategory[materialIndex] ?? null
-        if (foundCategory && clickedCategories.has(foundCategory)) return // short-circuit
+        if (foundCategory && clickedCategories.has(foundCategory)) return 
         if (foundCategory) {
           setClickedCategories(prev => {
             const next = new Set(prev)

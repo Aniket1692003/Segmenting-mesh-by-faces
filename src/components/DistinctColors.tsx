@@ -55,9 +55,13 @@ export const generateDistinctLabColors = (count: number): string[] => {
 };
 
 const colorCache = new Map<number, string[]>();
+const CACHE_LIMIT = 50;
 
 export const getDistinctColors = (count: number): string[] => {
   if (colorCache.has(count)) return colorCache.get(count)!;
+  if (colorCache.size > CACHE_LIMIT) {
+    colorCache.clear(); 
+  }
   const colors = generateDistinctLabColors(count);
   colorCache.set(count, colors);
   return colors;
