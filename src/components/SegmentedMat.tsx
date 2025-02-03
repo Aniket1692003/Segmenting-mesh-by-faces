@@ -2,7 +2,23 @@ import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { useLoader } from '@react-three/fiber'
 import { TextureLoader } from 'three'
-import { getDistinctColors, createMaterial } from './DistinctColors'
+import { getDistinctColors} from './DistinctColors'
+
+const createMaterial = (color: string) => {
+  const threeColor = new THREE.Color(color);
+  return new THREE.MeshStandardMaterial({
+    color: threeColor,
+    emissive: threeColor,
+    emissiveIntensity: 0,
+    metalness: 0.5,
+    roughness: 0.5,
+    side: THREE.DoubleSide,
+    userData: {
+      originalColor: threeColor.clone(),
+      originalEmissive: threeColor.clone()
+    }
+  });
+};
 
 function generateUVs(geometry: THREE.BufferGeometry) {
   if (geometry.index) {
