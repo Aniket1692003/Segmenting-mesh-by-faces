@@ -1,5 +1,3 @@
-import * as THREE from "three";
-
 const labToXYZ = (L: number, a: number, b: number) => {
   let y = (L + 16) / 116;
   let x = a / 500 + y;
